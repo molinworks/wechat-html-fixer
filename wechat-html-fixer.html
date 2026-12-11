@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>公众号排版修复器</title>
+<style>
+:root{color-scheme:light;--ink:#172d22;--muted:#4e6255;--green:#195c41;--line:#dce4da;--paper:#fffefa;--wash:#f3f5ef;--mono:Consolas,"Microsoft YaHei",monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button,select{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 12px;min-height:38px}
+button{cursor:pointer;font-weight:620}button:hover:not(:disabled){border-color:#729683;background:#edf6ef}
+button.primary{background:var(--green);border-color:var(--green);color:white}button.primary:hover:not(:disabled){background:#124c35}
+button:disabled{cursor:default;opacity:.48}:focus-visible{outline:2px solid #347e60;outline-offset:3px}
+.top{background:#183c2f;color:#f8fbf5;border-bottom:1px solid #305444}
+.shell{width:min(1376px,100%);margin:auto;padding-inline:clamp(16px,4vw,52px)}
+.top .shell{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.brand-mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #83a996;border-radius:7px;color:#c2e5d0;font:700 12px var(--mono)}
+.local{font-size:12px;color:#d1e5d7}.intro{padding-block:30px 24px;display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(25px,4vw,39px);font-weight:750;letter-spacing:-.045em;line-height:1.16}
+.intro p{margin:9px 0 0;color:var(--muted)}
+.samples,.buttons,.mode,.preview-controls,.status-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.samples>span,.muted{color:var(--muted);font-size:12px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px;align-items:start;padding-bottom:30px}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden}
+.panel-head{min-height:64px;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h2{font-size:15px;margin:0;font-weight:740}
+.mode button[aria-pressed=true],.preview-controls button[aria-pressed=true]{background:#e5f0e7;border-color:#b5cdbd;color:#174a33}
+.mode button,.preview-controls button{font-size:12px;min-height:34px;padding:6px 9px}
+.editor-body{padding:14px 16px}
+textarea{display:block;width:100%;min-height:302px;resize:vertical;padding:15px;border:1px solid #d6dfd3;border-radius:9px;background:#fbfcf8;line-height:1.65;font-family:var(--mono);font-size:13px;tab-size:2}
+.editor-actions{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:12px;flex-wrap:wrap}
+.report{border-top:1px solid var(--line);padding:13px 16px 16px;min-height:120px}
+.status-line{margin:0 0 8px;justify-content:space-between}.status-line output{color:var(--muted);font-size:12px}
+.report-list{list-style:none;margin:0;padding:0;max-height:218px;overflow:auto}
+.report-list li{padding:8px 0;border-top:1px solid #e9ede5;font-size:13px}.report-list small{display:block;color:var(--muted);padding-left:57px}
+.badge{display:inline-block;min-width:49px;margin-right:8px;text-align:center;border-radius:4px;font:700 10px/21px var(--mono)}
+.error{background:#f9e7e2;color:#852b24}.warn{background:#faf0d7;color:#6e4b0e}
+.preview-stage{padding:16px 12px 18px;background:#e9eee6}
+.device{width:392px;max-width:100%;margin:auto;border:1px solid #d1dbd0;border-radius:12px;overflow:hidden;background:white;box-shadow:0 5px 18px #17352712}
+.device-bar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 13px;background:#f9faf7;border-bottom:1px solid #e8ede4;color:#43594b;font-size:12px}
+iframe{width:100%;height:440px;display:block;border:0;background:white}
+.preview-footer{border-top:1px solid var(--line);padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#feedback{margin:0;min-height:18px;flex:1 1 120px}[hidden]{display:none!important}
+@media(max-width:940px){.workspace{grid-template-columns:1fr}.preview-stage{padding-inline:8px}}
+@media(max-width:480px){.panel-head,.editor-body,.report{padding-inline:11px}.intro{padding-top:22px}.preview-footer{padding-inline:10px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="shell">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>公众号工具</div>
+    <span class="local">离线运行 · 内容留在本机</span>
+  </div>
+</header>
+<main class="shell">
+  <div class="intro">
+    <div><h1>公众号排版修复器</h1><p>检查掉样式的写法，修复后复制到公众号编辑器。</p></div>
+    <div class="samples"><span>试个样例</span><button type="button" data-example="1">周末书桌</button><button type="button" data-example="2">编辑部小报</button></div>
+  </div>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="editor-title">
+      <div class="panel-head">
+        <h2 id="editor-title">输入内容</h2>
+        <div class="mode" aria-label="输入格式">
+          <button id="mode-html" type="button" aria-pressed="true">HTML</button>
+          <button id="mode-markdown" type="button" aria-pressed="false">Markdown / 纯文本</button>
+        </div>
+      </div>
+      <div class="editor-body">
+        <textarea id="source" aria-label="输入 HTML" spellcheck="false" placeholder="在这里粘贴 HTML，或载入一份样例…"></textarea>
+        <div class="editor-actions">
+          <label id="skin-control" hidden>皮肤 <select id="skin"></select></label>
+          <span id="html-hint" class="muted">内嵌样式尽可能转为内联，外链样式表会移除。</span>
+          <div class="buttons"><button id="check" type="button">体检</button><button id="fix" class="primary" type="button">自动修复</button></div>
+        </div>
+      </div>
+      <div class="report">
+        <div class="status-line"><h2>体检报告</h2><output id="report-status" aria-live="polite"></output></div>
+        <ul id="report-list" class="report-list"></ul>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="preview-title">
+      <div class="panel-head">
+        <h2 id="preview-title">手机预览</h2>
+        <div id="compare" class="preview-controls" aria-label="预览版本">
+          <button id="before" type="button" aria-pressed="false">修复前</button>
+          <button id="after" type="button" aria-pressed="true">修复后</button>
+        </div>
+      </div>
+      <div class="preview-stage">
+        <div class="device">
+          <div class="device-bar"><span id="device-label">修复后</span><span>390 px</span></div>
+          <iframe id="preview" title="公众号文章预览" sandbox></iframe>
+        </div>
+      </div>
+      <div class="preview-footer">
+        <p id="feedback" class="muted" role="status"></p>
+        <div class="buttons"><button id="download" type="button">导出 HTML</button><button id="copy" class="primary" type="button">复制富文本</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script id="fixer-core">
+const WechatFixer = (() => {
+  const containerStyle = "max-width:677px;margin:0 auto;font-size:16px;line-height:1.75;color:#000000;overflow-x:hidden;";
+  const cjk = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u;
+  const halfPunctuation = /[\u4e00-\u9fff][,;!?]|["']/u;
+  const codeStyle = /monospace|white-space\s*:\s*pre|courier|consolas|sf mono/i;
+  const skipTags = "head,title,style,script,textarea,template";
+  const unsupported = "iframe,object,embed,form,input,button,video,audio,canvas,svg";
+  const discard = `${skipTags},iframe,object,embed,input,video,audio,canvas,svg,link,meta,base,noscript,math`;
+  const allowed = new Set("section p span h1 h2 h3 h4 h5 h6 blockquote ul ol li strong b em i u s del sub sup small br hr img a table thead tbody tfoot tr th td caption colgroup col pre code mark".split(" "));
+  const sectionTags = new Set("div article main header footer aside nav figure figcaption address".split(" "));
+  const voidTags = new Set(["br", "hr", "img", "col"]);
+  const cssRules = [
+    ["position", /\bposition\s*:\s*(?:fixed|absolute|sticky)\b/gi, "固定、绝对和粘性定位不兼容", "移除定位，让内容按正文顺序排列。"],
+    ["float", /\bfloat\s*:/gi, "float 浮动不兼容", "移除浮动属性。"],
+    ["media", /@media\b/gi, "@media 媒体查询不兼容", "舍弃条件规则，保留常规样式。"],
+    ["keyframes", /@(?:-webkit-)?keyframes\b/gi, "@keyframes 动画不兼容", "移除关键帧与动画样式。"],
+    ["import", /@import\b/gi, "@import 会被过滤", "移除导入规则，工具全程离线。"],
+    ["grid", /\bdisplay\s*:\s*(?:inline-)?grid\b/gi, "Grid 布局不兼容", "移除网格属性，恢复自然排版。"],
+    ["variable", /var\s*\(\s*--|(?:^|[;{])\s*--[\w-]+\s*:/gi, "CSS 变量不兼容", "把可解析的变量替换为具体值，移除无效声明。"],
+    ["font", /url\s*\(\s*['"]?https?:\/\/[^)]*\.(?:woff2?|ttf|otf|eot)/gi, "外链字体不兼容", "移除字体资源，保留可用的字体族。"]
+  ];
+  const portableProperty = /^(?:color|background(?:-color|-image|-size|-position|-repeat)?|font(?:-[\w-]+)?|line-height|letter-spacing|word-spacing|word-break|overflow-wrap|white-space|text-[a-z-]+|vertical-align|margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?|border(?:-[a-z-]+)?|outline(?:-[a-z-]+)?|(?:min-|max-)?(?:width|height)|box-sizing|box-shadow|opacity|display|position|overflow(?:-[xy])?|list-style(?:-type|-position)?|border-collapse|border-spacing|table-layout|flex(?:-[a-z-]+)?|align-(?:items|self|content)|justify-content|(?:row-|column-)?gap)$/;
+
+  function fragment(source) {
+    // Keep styles, images, and scripts inert while parsing user input.
+    const template = document.createElement("template");
+    template.innerHTML = source;
+    return template.content;
+  }
+
+  const issue = (code, message, remedy, count) => ({ code, message, remedy, count });
+  function snippet(value) {
+    const characters = Array.from(value);
+    return characters.slice(0, 24).join("") + (characters.length > 24 ? "…" : "");
+  }
+
+  function nodesOfType(root, type) {
+    const walker = document.createTreeWalker(root, type);
+    const result = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) result.push(node);
+    return result;
+  }
+
+  function isTopic(element) {
+    return element.localName === "a" && element.getAttribute("class")?.toLowerCase() === "wx_topic_link";
+  }
+
+  function audit(source) {
+    const root = fragment(source);
+    const errors = [];
+    const warnings = [];
+    const matchTag = (selector, code, message, remedy) => {
+      const count = root.querySelectorAll(selector).length;
+      if (count) errors.push(issue(code, message, remedy, count));
+    };
+    matchTag("style", "style", "<style> 会被过滤", "将可匹配的样式写进标签的 style 属性。");
+    matchTag("script", "script", "<script> 会被过滤", "删除脚本标签与脚本内容。");
+    matchTag("div", "div", "<div> 会被改写", "替换为 <section>，保留正文。");
+    matchTag("link", "link", "外部 <link> 会被过滤", "删除外链标签。");
+    matchTag("[id]", "id", "id 属性会被剥离", "应用关联样式后移除 id。");
+    matchTag(unsupported, "tag", "存在公众号会过滤的标签", "清除嵌入内容，尽可能保留普通文字。");
+    const classes = [...root.querySelectorAll("[class]")].filter((element) => !isTopic(element)).length;
+    if (classes) errors.push(issue("class", "普通 class 会被剥离", "应用关联样式后移除 class，保留原生话题链接。", classes));
+
+    const sheets = [...root.querySelectorAll("style")].map((element) => element.textContent);
+    const inlines = [...root.querySelectorAll("[style]")].map((element) => element.getAttribute("style"));
+    const cssSources = [...sheets, ...inlines].map((value) => value.replace(/\/\*[\s\S]*?\*\//g, ""));
+    for (const [code, pattern, message, remedy] of cssRules) {
+      const count = cssSources.reduce((total, css) => total + [...css.matchAll(pattern)].length, 0);
+      if (count) errors.push(issue(code, message, remedy, count));
+    }
+
+    const leafCount = root.querySelectorAll("span[leaf]").length;
+    const unwrapped = [];
+    const punctuation = [];
+    let hasCjkBody = false;
+    for (const node of nodesOfType(root, NodeFilter.SHOW_TEXT)) {
+      const value = node.data.trim();
+      const parent = node.parentElement;
+      if (!value || parent?.closest(skipTags)) continue;
+      const chinese = cjk.test(value);
+      hasCjkBody ||= chinese;
+      if (!parent?.closest("span[leaf]")) unwrapped.push(`「${snippet(value)}」`);
+      if (!chinese || !halfPunctuation.test(value) || parent?.closest("code,pre")) continue;
+      let code = false;
+      for (let element = parent; element; element = element.parentElement) {
+        if (codeStyle.test(element.getAttribute("style") || "")) {
+          code = true;
+          break;
+        }
+      }
+      if (!code) punctuation.push(`「${snippet(value)}」`);
+    }
+    if (hasCjkBody && !leafCount) {
+      errors.push(issue("leaf", '全文缺少 <span leaf="">', "为正文的裸文字补上 leaf 包裹。", unwrapped.length));
+    } else if (unwrapped.length) {
+      warnings.push(issue("leaf", `有裸文字未包裹 leaf · ${unwrapped.slice(0, 5).join("、")}`, "为裸文字补上 leaf 包裹。", unwrapped.length));
+    }
+    if (punctuation.length) {
+      warnings.push(issue("punctuation", `正文疑似使用半角标点或英文引号 · ${punctuation.slice(0, 5).join("、")}`, "请人工确认是否改为中文全角标点。", punctuation.length));
+    }
+    return { ok: errors.length === 0, errors, warnings, leafCount };
+  }
+
+  function splitCss(value, separator) {
+    const parts = [];
+    let start = 0;
+    let depth = 0;
+    let quote = "";
+    for (let index = 0; index < value.length; index++) {
+      const character = value[index];
+      if (character === "\\") index++;
+      else if (quote) {
+        if (character === quote) quote = "";
+      } else if (character === '"' || character === "'") quote = character;
+      else if (character === "(" || character === "[" || character === "{") depth++;
+      else if (character === ")" || character === "]" || character === "}") depth--;
+      else if (character === separator && depth === 0) {
+        parts.push(value.slice(start, index).trim());
+        start = index + 1;
+      }
+    }
+    parts.push(value.slice(start).trim());
+    return parts;
+  }
+
+  function specificity(selector) {
+    // Dynamic states, pseudo-elements and complex functional selectors have no portable inline equivalent.
+    const token = /\s+|[>+~*]|#[\w\u0080-\uFFFF-]+|\.[\w\u0080-\uFFFF-]+|\[(?:[^\]"']|"[^"]*"|'[^']*')+\]|:(?:root|first-child|last-child|only-child|first-of-type|last-of-type|only-of-type|empty)\b|:nth-(?:last-)?(?:child|of-type)\([\d+n\s-]+\)|[a-z][\w-]*/iy;
+    const score = [0, 0, 0, 0];
+    for (let position = 0; position < selector.length;) {
+      token.lastIndex = position;
+      const match = token.exec(selector);
+      if (!match) return null;
+      const first = match[0][0];
+      if (first === "#") score[1]++;
+      else if (".[:".includes(first)) score[2]++;
+      else if (/[a-z]/i.test(first)) score[3]++;
+      position = token.lastIndex;
+    }
+    return score;
+  }
+
+  function collectRules(root) {
+    const rules = [];
+    for (const element of root.querySelectorAll("style")) {
+      if (element.hasAttribute("media") && !/^(?:all|screen)$/i.test(element.getAttribute("media").trim())) continue;
+      if (element.hasAttribute("type") && element.getAttribute("type").toLowerCase() !== "text/css") continue;
+      const sheet = new CSSStyleSheet();
+      // Parse in memory without attaching the sheet. CSSOM itself drops @import.
+      sheet.replaceSync(element.textContent);
+      for (const rule of sheet.cssRules) {
+        if (rule.type !== CSSRule.STYLE_RULE) continue;
+        for (const selector of splitCss(rule.selectorText, ",")) {
+          const score = specificity(selector);
+          if (score) rules.push({ selector, score, style: rule.style });
+        }
+      }
+    }
+    return rules;
+  }
+
+  function declarations(style, score, order) {
+    // CSSOM exposes variable-bearing shorthands as empty pending longhands.
+    // Its serialized declaration block still contains the original shorthand.
+    const result = [];
+    for (const declaration of splitCss(style?.cssText || "", ";")) {
+      const colon = declaration.indexOf(":");
+      if (colon < 0) continue;
+      const name = declaration.slice(0, colon).trim();
+      const raw = declaration.slice(colon + 1).trim();
+      const important = /\s*!important$/i.test(raw);
+      const value = important ? raw.replace(/\s*!important$/i, "") : raw;
+      result.push({ name, score, order, value, important });
+    }
+    return result;
+  }
+
+  function cascadeOrder(left, right) {
+    if (left.important !== right.important) return Number(left.important) - Number(right.important);
+    for (let index = 0; index < left.score.length; index++) {
+      if (left.score[index] !== right.score[index]) return left.score[index] - right.score[index];
+    }
+    return left.order - right.order;
+  }
+
+  function resolveVariables(value, lookup) {
+    let remaining = value;
+    let result = "";
+    for (;;) {
+      const start = /(?<![\w-])var\(/i.exec(remaining);
+      if (!start) return result + remaining;
+      let end = start.index + start[0].length;
+      const argumentStart = end;
+      let depth = 1;
+      let comma = -1;
+      let quote = "";
+      for (; end < remaining.length; end++) {
+        const character = remaining[end];
+        if (character === "\\") end++;
+        else if (quote) {
+          if (character === quote) quote = "";
+        } else if (character === '"' || character === "'") quote = character;
+        else if (character === "(") depth++;
+        else if (character === ")" && --depth === 0) break;
+        else if (character === "," && depth === 1 && comma < 0) comma = end;
+      }
+      if (depth !== 0) return null;
+      const name = remaining.slice(argumentStart, comma < 0 ? end : comma).trim();
+      let replacement = lookup(name);
+      if (replacement == null && comma >= 0) replacement = resolveVariables(remaining.slice(comma + 1, end).trim(), lookup);
+      if (replacement == null) return null;
+      result += remaining.slice(0, start.index) + replacement;
+      remaining = remaining.slice(end + 1);
+    }
+  }
+
+  function elementVariables(inherited, ordered) {
+    const local = new Map();
+    for (const { name, value } of ordered) {
+      if (name.startsWith("--")) local.set(name, value);
+    }
+    if (!local.size) return inherited;
+    const result = new Map(inherited);
+    const resolved = new Map();
+    const lookup = (name, path = new Set()) => {
+      if (!local.has(name)) return inherited?.get(name);
+      if (resolved.has(name)) return resolved.get(name);
+      if (path.has(name) || path.size >= 64) return null;
+      const next = new Set(path).add(name);
+      const value = resolveVariables(local.get(name), (key) => lookup(key, next));
+      resolved.set(name, value);
+      return value;
+    };
+    for (const name of local.keys()) result.set(name, lookup(name));
+    return result;
+  }
+
+  function cleanValue(name, value) {
+    if (!value || !portableProperty.test(name)) return false;
+    if (/\\|url\s*\(|(?:image-set|image|element|paint)\s*\(|expression\s*\(/i.test(value)) return false;
+    if (name === "position" && /^(?:fixed|absolute|sticky)$/i.test(value)) return false;
+    return !(name === "display" && /\bgrid\b/i.test(value));
+  }
+
+  function safeUrl(value, image = false) {
+    const url = (value || "").trim();
+    if (/^https?:\/\//i.test(url)) {
+      try { return new URL(url).href; } catch { return ""; }
+    }
+    if (image && /^data:image\/(?:png|jpeg|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
+    if (!image && /^(?:mailto:|tel:|#)/i.test(url) && !/[\u0000-\u001f]/.test(url)) return url;
+    return "";
+  }
+
+  const numericAttributes = {
+    img: ["width", "height"], table: ["border", "cellpadding", "cellspacing"],
+    td: ["colspan", "rowspan"], th: ["colspan", "rowspan"], col: ["span"],
+    ol: ["start"], li: ["value"]
+  };
+
+  function sanitize(root, migrate) {
+    const rules = migrate ? collectRules(root) : [];
+    const styles = new Map();
+    const variables = new Map();
+    const owner = root.ownerDocument;
+    const scratch = owner.createElement("span").style;
+    const canonical = owner.createElement("span").style;
+    const elements = [...root.querySelectorAll("*")];
+    // Model the two document-level selector targets for fragments.
+    const html = owner.createElement("html");
+    const body = owner.createElement("body");
+    html.append(body);
+    body.append(root);
+    const article = owner.createDocumentFragment();
+    const selectorMatches = (element, selector) => element.matches(selector.replace(/(^|[\s>+~]):root(?=$|[\s>+~.#[:])/g, "$1html"));
+    for (const element of [html, body, ...elements]) {
+      if (element.closest(discard)) continue;
+      const candidates = [];
+      for (const [index, rule] of rules.entries()) {
+        if (selectorMatches(element, rule.selector)) candidates.push(...declarations(rule.style, rule.score, index));
+      }
+      candidates.push(...declarations(element.style, [1, 0, 0, 0], rules.length));
+      const ordered = candidates.sort(cascadeOrder);
+      const visible = elementVariables(variables.get(element.parentElement), ordered);
+      variables.set(element, visible);
+      scratch.cssText = "";
+      for (const { name, value, important } of ordered) {
+        const resolved = resolveVariables(value, (key) => visible?.get(key))?.trim();
+        if (cleanValue(name, resolved)) scratch.setProperty(name, resolved, important ? "important" : "");
+      }
+      // Reorder the final declarations after CSSOM expands and merges shorthands.
+      // This keeps serialization stable even when a longhand replaces an earlier slot.
+      canonical.cssText = "";
+      for (const { name, value, important } of declarations(scratch, [0, 0, 0, 0], 0).sort(cascadeOrder)) {
+        canonical.setProperty(name, value, important ? "important" : "");
+      }
+      styles.set(element, canonical.cssText);
+    }
+
+    for (const element of elements) {
+      if (!styles.has(element)) {
+        element.remove();
+        continue;
+      }
+      const tag = element.localName;
+      const safeTag = sectionTags.has(tag) ? "section" : tag;
+      if (!allowed.has(safeTag)) {
+        element.replaceWith(...element.childNodes);
+        continue;
+      }
+      const safe = owner.createElement(safeTag);
+      const style = styles.get(element);
+      if (style) safe.setAttribute("style", style);
+      if (tag === "a") {
+        const href = safeUrl(element.getAttribute("href"));
+        if (href) safe.setAttribute("href", href);
+        if (isTopic(element)) {
+          safe.setAttribute("class", "wx_topic_link");
+          for (const key of ["data-topic", "data-recommend"]) {
+            if (element.hasAttribute(key)) safe.setAttribute(key, element.getAttribute(key));
+          }
+        }
+      }
+      if (tag === "img") {
+        const src = safeUrl(element.getAttribute("src"), true);
+        const alt = element.getAttribute("alt") || "";
+        if (!src) {
+          element.replaceWith(alt ? owner.createTextNode(alt) : "");
+          continue;
+        }
+        safe.setAttribute("src", src);
+        safe.setAttribute("alt", alt);
+      }
+      if (tag === "span" && element.hasAttribute("leaf")) safe.setAttribute("leaf", "");
+      for (const key of ["title", "dir", "lang"]) {
+        if (element.hasAttribute(key)) safe.setAttribute(key, element.getAttribute(key));
+      }
+      for (const key of numericAttributes[tag] || []) {
+        const value = element.getAttribute(key);
+        if (/^-?\d{1,6}$/.test(value || "")) safe.setAttribute(key, value);
+      }
+      if (!voidTags.has(safeTag)) safe.append(...element.childNodes);
+      element.replaceWith(safe);
+    }
+
+    for (const comment of nodesOfType(body, NodeFilter.SHOW_COMMENT)) comment.remove();
+    article.append(...body.childNodes);
+    article.normalize();
+    for (const target of [body, html]) {
+      const style = styles.get(target);
+      if (!style || ![...article.childNodes].some((node) => node.nodeType === Node.ELEMENT_NODE || node.textContent.trim())) continue;
+      const wrapper = owner.createElement("section");
+      wrapper.setAttribute("style", style);
+      wrapper.append(article);
+      article.append(wrapper);
+    }
+    return article;
+  }
+
+  function serialize(root) {
+    const template = document.createElement("template");
+    template.content.append(root);
+    return template.innerHTML.trim();
+  }
+
+  function repair(source, { migrate = true } = {}) {
+    const root = sanitize(fragment(source), migrate);
+    let wrapped = 0;
+    for (const node of nodesOfType(root, NodeFilter.SHOW_TEXT)) {
+      if (!node.data.trim() || node.parentElement?.closest("span[leaf]")) continue;
+      const leaf = document.createElement("span");
+      leaf.setAttribute("leaf", "");
+      node.replaceWith(leaf);
+      leaf.append(node);
+      wrapped++;
+    }
+    const body = serialize(root);
+    if (!body) return { html: "", wrapped };
+    const top = fragment(body);
+    if (top.childNodes.length === 1 && top.firstChild.localName === "section") return { html: body, wrapped };
+    const wrappedRoot = fragment(`<section style="${containerStyle}">\n${body}\n</section>`);
+    wrappedRoot.firstChild.setAttribute("style", wrappedRoot.firstChild.style.cssText);
+    return { html: serialize(wrappedRoot), wrapped };
+  }
+
+  const skins = [
+    { name: "青枝", accent: "#225b46", tint: "#eaf3eb", ink: "#24372e", heading: "rule", quote: "bar" },
+    { name: "丹砂", accent: "#8d3129", tint: "#faf0eb", ink: "#3f2927", heading: "fill", quote: "soft" },
+    { name: "石墨", accent: "#32383e", tint: "#eff1f2", ink: "#292f34", heading: "line", quote: "center" },
+    { name: "纸间", accent: "#72542e", tint: "#f7f0e1", ink: "#423322", heading: "center", quote: "soft", serif: true },
+    { name: "潮汐", accent: "#255c77", tint: "#eaf4f8", ink: "#263c49", heading: "bar", quote: "frame" },
+    { name: "暮山", accent: "#6d466b", tint: "#f5edf4", ink: "#3d2d3c", heading: "wash", quote: "center", serif: true },
+    { name: "苔阶", accent: "#526130", tint: "#f0f2e6", ink: "#373d2b", heading: "bar", quote: "soft" },
+    { name: "暖陶", accent: "#914c31", tint: "#fbede5", ink: "#493026", heading: "line", quote: "bar" },
+    { name: "松烟", accent: "#252525", tint: "#f2f2ed", ink: "#262622", heading: "center", quote: "frame", serif: true },
+    { name: "星夜", accent: "#3f5287", tint: "#eef0fa", ink: "#30374c", heading: "fill", quote: "bar" },
+    { name: "雾蓝", accent: "#426267", tint: "#eef5f4", ink: "#2c4143", heading: "rule", quote: "center" }
+  ];
+  const escape = (value) => value.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
+  const leaf = (value) => value ? `<span leaf="">${escape(value)}</span>` : "";
+  const styled = (tag, style, content) => `<${tag} style="${style}">${content}</${tag}>`;
+
+  function renderText(source, skinIndex = 0) {
+    const { accent, tint, ink, heading, quote, serif } = skins[skinIndex] || skins[0];
+    const headingStyles = {
+      rule: `border-bottom:2px solid ${accent};padding-bottom:7px;`,
+      fill: `background-color:${accent};color:#fff;padding:9px 13px;`,
+      line: `border-bottom:1px solid ${accent};padding-bottom:6px;`,
+      center: `text-align:center;border-top:1px solid ${accent};padding-top:12px;`,
+      bar: `border-left:4px solid ${accent};padding-left:10px;`,
+      wash: `background-color:${tint};padding:8px 12px;border-radius:4px;`
+    };
+    const quoteStyles = {
+      bar: `background-color:${tint};border-left:3px solid ${accent};`,
+      center: `text-align:center;border-top:1px solid ${accent};border-bottom:1px solid ${accent};`,
+      soft: `background-color:${tint};`,
+      frame: `border:1px solid ${accent};`
+    };
+    let highlights = 0;
+    function inline(line) {
+      const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*]+\*)|(==.+?==)|(\+\+.+?\+\+)|\[([^\]]+)\]\(([^\s)]+)\)/g;
+      const parts = [];
+      let offset = 0;
+      for (const match of line.matchAll(pattern)) {
+        parts.push(leaf(line.slice(offset, match.index)));
+        const [raw, code, bold, italic, highlight, underline, label, url] = match;
+        if (code) parts.push(styled("code", `font-family:monospace;background-color:${tint};`, leaf(code.slice(1, -1))));
+        else if (bold) parts.push(`<strong>${leaf(bold.slice(2, -2))}</strong>`);
+        else if (italic) parts.push(`<em>${leaf(italic.slice(1, -1))}</em>`);
+        else if (highlight) {
+          const content = leaf(highlight.slice(2, -2));
+          parts.push(highlights++ < 6 ? styled("span", "background-color:#fff0a8;", content) : content);
+        } else if (underline) parts.push(styled("span", `border-bottom:2px solid ${accent};`, leaf(underline.slice(2, -2))));
+        else {
+          const href = safeUrl(url);
+          parts.push(href ? `<a href="${escape(href)}" style="color:${accent};">${leaf(label)}</a>` : leaf(raw));
+        }
+        offset = match.index + raw.length;
+      }
+      parts.push(leaf(line.slice(offset)));
+      return parts.join("");
+    }
+
+    const lines = source.replace(/\r\n?/g, "\n").split("\n");
+    const blocks = [];
+    const listItem = /^(?:([-*+])|(\d{1,6})\.)\s+(.+)$/;
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index].trim();
+      if (!line) continue;
+      const title = /^(#{1,6})\s+(.+)$/.exec(line);
+      const item = listItem.exec(line);
+      if (line.startsWith("```")) {
+        const code = [];
+        while (++index < lines.length && !lines[index].trim().startsWith("```")) code.push(lines[index]);
+        blocks.push(styled("pre", `padding:12px;background-color:${tint};white-space:pre-wrap;font-family:monospace;overflow-wrap:anywhere;`, leaf(code.join("\n"))));
+      } else if (title) {
+        const level = title[1].length;
+        const size = level === 1 ? 24 : level === 2 ? 19 : 17;
+        blocks.push(styled(`h${level}`, `margin:24px 0 12px;font-size:${size}px;line-height:1.45;color:${accent};${headingStyles[heading]}`, inline(title[2])));
+      } else if (line.startsWith(">")) {
+        blocks.push(styled("blockquote", `margin:18px 0;padding:11px 14px;${quoteStyles[quote]}`, inline(line.replace(/^>\s*/, ""))));
+      } else if (item) {
+        const start = item[2];
+        const ordered = Boolean(start);
+        const items = [];
+        while (index < lines.length) {
+          const match = listItem.exec(lines[index].trim());
+          if (!match || Boolean(match[2]) !== ordered) break;
+          items.push(styled("li", "margin:5px 0;", inline(match[3])));
+          index++;
+        }
+        index--;
+        const tag = ordered ? "ol" : "ul";
+        blocks.push(`<${tag}${start ? ` start="${start}"` : ""} style="padding-left:1.5em;margin:14px 0;">${items.join("")}</${tag}>`);
+      } else if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) {
+        blocks.push(`<hr style="margin:20px 0;border:0;border-top:1px solid ${accent};">`);
+      } else {
+        blocks.push(styled("p", "margin:0 0 14px;", inline(lines[index])));
+      }
+    }
+    if (!blocks.length) return "";
+    const font = serif ? "font-family:Songti SC,SimSun,serif;" : "";
+    return repair(styled("section", `${containerStyle}color:${ink};line-height:1.85;${font}`, blocks.join("\n"))).html;
+  }
+
+  function previewDocument(html) {
+    const body = fragment(html);
+    for (const link of body.querySelectorAll("a[href]")) link.removeAttribute("href");
+    for (const image of body.querySelectorAll("img:not([src^='data:'])")) {
+      const placeholder = document.createElement("span");
+      placeholder.textContent = image.alt ? `〔图片 · ${image.alt}〕` : "〔外链图片〕";
+      image.replaceWith(placeholder);
+    }
+    return `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+      <style>body{margin:0;padding:21px 18px;font-family:system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%}pre{white-space:pre-wrap}.empty{margin:90px 0;text-align:center;color:#54665a;font-size:13px}</style>
+      <body>${serialize(body) || '<p class="empty">输入内容后，这里会显示文章预览。</p>'}</body></html>`;
+  }
+
+  const examples = [
+    `<style>
+  :root { --accent: #276247; }
+  #cover { padding: 18px; background: #eaf3e9; border-left: 4px solid var(--accent); }
+  .heading { color: var(--accent); margin: 0 0 8px; font-size: 24px; }
+  .quote { color: #365745; font-style: italic; margin: 0; }
+  .notes { display: grid; }
+</style>
+<div id="cover">
+  <h2 class="heading">给周末留一张空书桌</h2>
+  <p class="quote">留白是一种安排。</p>
+</div>
+<div class="notes">
+  <p>收起用不着的纸张，只留一本想读的书。</p>
+  <p>关掉通知，让阅读成为今天最慢的一件事。</p>
+</div>`,
+    `<link rel="stylesheet" href="https://example.invalid/styles.css">
+<style>
+  .headline { color: #8c3c2b; border-bottom: 2px solid #8c3c2b; padding-bottom: 8px; }
+  .notice { background-color: #fbede2; padding: 12px; color: #523527; }
+  #remark > strong { color: #8c3c2b; }
+  @media (max-width: 360px) { .notice { padding: 4px; } }
+  @keyframes slide { from { opacity: .5; } to { opacity: 1; } }
+</style>
+<div class="headline" style="font-size: 23px; font-weight: 700; position: sticky">编辑部小报 · 第七期</div>
+<p id="remark">本期推荐<strong>一封写给未来的信</strong>。</p>
+<div class="notice" style="float: right">投稿截止时间为周日下午六点。</div>
+<script type="text/plain">这里是应被删除的脚本内容。<${"/script"}>`
+  ];
+  return { audit, repair, renderText, skins, examples, previewDocument };
+})();
+</script>
+<script id="fixer-ui">
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const source = byId("source");
+  const skin = byId("skin");
+  const feedback = byId("feedback");
+  const state = { mode: "html", view: "after", report: "before", html: "" };
+  let pending;
+
+  for (const [index, name] of ["主皮肤", "轻量版式"].entries()) {
+    const group = document.createElement("optgroup");
+    group.label = name;
+    WechatFixer.skins.forEach((item, position) => {
+      if (Number(position >= 6) === index) group.append(new Option(item.name, String(position)));
+    });
+    skin.append(group);
+  }
+
+  function renderReport(report, summary) {
+    const list = byId("report-list");
+    list.replaceChildren();
+    byId("report-status").textContent = summary;
+    for (const [label, items] of [["ERROR", report.errors], ["WARN", report.warnings]]) {
+      for (const item of items) {
+        const row = document.createElement("li");
+        const badge = document.createElement("span");
+        badge.className = "badge " + label.toLowerCase();
+        badge.textContent = label;
+        const note = document.createElement("small");
+        note.textContent = item.remedy;
+        row.append(badge, document.createTextNode(item.message + `（${item.count} 处）`), note);
+        list.append(row);
+      }
+    }
+  }
+
+  function refresh() {
+    clearTimeout(pending);
+    const input = source.value;
+    const markdown = state.mode === "markdown";
+    const fixed = markdown ? WechatFixer.renderText(input, Number(skin.value)) : WechatFixer.repair(input).html;
+    const after = WechatFixer.audit(fixed);
+    const before = markdown ? after : WechatFixer.audit(input);
+    const showBefore = !markdown && state.view === "before";
+    const preview = showBefore ? WechatFixer.repair(input, { migrate: false }).html : fixed;
+    const previewDocument = WechatFixer.previewDocument(preview);
+    const frame = byId("preview");
+    if (frame.srcdoc !== previewDocument) frame.srcdoc = previewDocument;
+    state.html = fixed;
+    byId("device-label").textContent = markdown ? skin.selectedOptions[0].textContent : showBefore ? "修复前 · 过滤预演" : "修复后";
+    for (const id of ["before", "after"]) byId(id).setAttribute("aria-pressed", String(state.view === id));
+    const current = state.report === "after" || markdown ? after : before;
+    const counts = `${current.errors.length} ERROR · ${current.warnings.length} WARN · ${current.leafCount} leaf`;
+    renderReport(current, !input.trim() ? "等候输入" : (markdown ? "" : state.report === "after" ? "修复后 · " : "原稿 · ") + counts);
+    byId("copy").disabled = byId("download").disabled = !fixed || !after.ok;
+  }
+
+  function setMode(mode, update = true) {
+    state.mode = mode;
+    state.report = "before";
+    state.view = "after";
+    const markdown = mode === "markdown";
+    for (const name of ["html", "markdown"]) byId("mode-" + name).setAttribute("aria-pressed", String(mode === name));
+    byId("skin-control").hidden = !markdown;
+    byId("html-hint").hidden = markdown;
+    byId("compare").hidden = markdown;
+    byId("fix").textContent = markdown ? "套用皮肤" : "自动修复";
+    source.setAttribute("aria-label", markdown ? "输入 Markdown 或纯文本" : "输入 HTML");
+    source.placeholder = markdown ? "输入正文，可用 # 标题、> 引用、- 列表、**加粗**…" : "在这里粘贴 HTML，或载入一份样例…";
+    feedback.textContent = "";
+    if (update) refresh();
+  }
+
+  source.addEventListener("input", () => {
+    state.report = "before";
+    feedback.textContent = "";
+    clearTimeout(pending);
+    pending = setTimeout(refresh, 160);
+  });
+  skin.addEventListener("change", refresh);
+  for (const mode of ["html", "markdown"]) byId("mode-" + mode).addEventListener("click", () => setMode(mode));
+  for (const view of ["before", "after"]) byId(view).addEventListener("click", () => {
+    state.view = view;
+    state.report = view;
+    refresh();
+  });
+  byId("check").addEventListener("click", () => {
+    state.report = "before";
+    refresh();
+    feedback.textContent = source.value.trim() ? "体检完成。" : "请先输入正文。";
+  });
+  byId("fix").addEventListener("click", () => {
+    state.report = state.view = "after";
+    refresh();
+    feedback.textContent = state.html
+      ? (state.mode === "markdown" ? "已套用所选皮肤。" : "修复完成，原稿仍可编辑。")
+      : "当前没有可输出的正文。";
+  });
+  for (const button of document.querySelectorAll("[data-example]")) {
+    button.addEventListener("click", () => {
+      setMode("html", false);
+      source.value = WechatFixer.examples[Number(button.dataset.example) - 1];
+      refresh();
+      const original = WechatFixer.audit(source.value);
+      const result = WechatFixer.audit(state.html);
+      feedback.textContent = `样例已修复 · ${original.errors.length} → ${result.errors.length} ERROR`;
+    });
+  }
+
+  function syncClipboard(html, plain) {
+    let supplied = false;
+    const copy = (event) => {
+      if (!event.clipboardData) return;
+      event.clipboardData.setData("text/html", html);
+      event.clipboardData.setData("text/plain", plain);
+      event.preventDefault();
+      supplied = true;
+    };
+    document.addEventListener("copy", copy);
+    try { return document.execCommand("copy") && supplied; }
+    catch { return false; }
+    finally { document.removeEventListener("copy", copy); }
+  }
+
+  byId("copy").addEventListener("click", async () => {
+    refresh();
+    if (byId("copy").disabled) return;
+    const html = state.html;
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    for (const tag of template.content.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,br,tr")) tag.after("\n");
+    const plain = template.content.textContent.trim();
+    try {
+      if (!syncClipboard(html, plain)) {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([plain], { type: "text/plain" })
+        })]);
+      }
+      feedback.textContent = "已复制富文本。";
+    } catch {
+      feedback.textContent = "浏览器未写入剪贴板。可导出 HTML，或在预览中选中文章复制。";
+    }
+  });
+
+  byId("download").addEventListener("click", () => {
+    refresh();
+    if (byId("download").disabled) return;
+    const url = URL.createObjectURL(new Blob([state.html], { type: "text/html;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "wechat-article.html";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    feedback.textContent = "已导出正文 HTML 片段。";
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
